@@ -253,3 +253,19 @@ app_license = "mit"
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+# ------------------------------------------------------------------------
+# Scheduled Tasks
+# ------------------------------------------------------------------------
+# Dotted paths are resolved at migrate time -- a typo here fails loudly on
+# `bench migrate` rather than silently never firing.
+
+scheduler_events = {
+	"daily": [
+		"gymstack.tasks.expire_memberships",
+		"gymstack.tasks.send_renewal_reminders",
+	],
+	"hourly": [
+		"gymstack.tasks.flag_stale_devices",
+	],
+}
