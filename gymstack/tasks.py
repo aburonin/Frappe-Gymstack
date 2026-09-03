@@ -11,7 +11,6 @@ import frappe
 from frappe.utils import add_days, add_to_date, now_datetime, today
 
 RENEWAL_NOTICE_DAYS = 7
-DEVICE_HEARTBEAT_GRACE_HOURS = 2
 
 
 def expire_memberships():
@@ -76,7 +75,8 @@ def send_renewal_reminders():
 
 def flag_stale_devices():
 	"""Hourly: raise a ToDo for active devices that have gone quiet."""
-	cutoff = add_to_date(now_datetime(), hours=-DEVICE_HEARTBEAT_GRACE_HOURS)
+	grace = frappe.get_cached_doc("GymStack Settings").device_heartbeat_grace_hours or 2
+	cutoff = add_to_date(now_datetime(), hours=-grace)
 
 	stale = frappe.db.get_all(
 		"Attendance Device",

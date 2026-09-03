@@ -1,0 +1,75 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-09-03 14:52:15.815145",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "attendance_section",
+  "min_confidence",
+  "dedup_window_seconds",
+  "column_break_1",
+  "device_heartbeat_grace_hours"
+ ],
+ "fields": [
+  {
+   "fieldname": "attendance_section",
+   "fieldtype": "Section Break",
+   "label": "Attendance"
+  },
+  {
+   "default": "0.75",
+   "description": "Scans below this are logged but denied entry.",
+   "fieldname": "min_confidence",
+   "fieldtype": "Float",
+   "label": "Minimum Recognition Confidence",
+   "precision": "4"
+  },
+  {
+   "default": "60",
+   "description": "A repeat scan for the same member and direction inside this window is ignored.",
+   "fieldname": "dedup_window_seconds",
+   "fieldtype": "Int",
+   "label": "Duplicate Scan Window (Seconds)"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "2",
+   "description": "Devices silent longer than this are flagged by the hourly job.",
+   "fieldname": "device_heartbeat_grace_hours",
+   "fieldtype": "Int",
+   "label": "Device Heartbeat Grace (Hours)"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-09-03 14:52:15.815145",
+ "modified_by": "Administrator",
+ "module": "GymStack",
+ "name": "GymStack Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

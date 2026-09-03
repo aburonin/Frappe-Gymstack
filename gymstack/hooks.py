@@ -83,7 +83,7 @@ app_license = "mit"
 # ------------
 
 # before_install = "gymstack.install.before_install"
-# after_install = "gymstack.install.after_install"
+after_install = "gymstack.install.after_install"
 
 # Uninstallation
 # ------------

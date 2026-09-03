@@ -13,7 +13,9 @@
   "direction",
   "source",
   "device",
-  "confidence"
+  "confidence",
+  "access_granted",
+  "denial_reason"
  ],
  "fields": [
   {
@@ -65,12 +67,28 @@
    "fieldtype": "Float",
    "label": "Confidence",
    "precision": "4"
+  },
+  {
+   "default": "1",
+   "description": "0 when the scan was recorded but entry was refused.",
+   "fieldname": "access_granted",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Access Granted",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:!doc.access_granted",
+   "fieldname": "denial_reason",
+   "fieldtype": "Data",
+   "label": "Denial Reason",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-09-02 23:08:26.714077",
+ "modified": "2026-09-03 14:52:16.105331",
  "modified_by": "Administrator",
  "module": "GymStack",
  "name": "Attendance Log",
