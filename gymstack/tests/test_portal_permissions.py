@@ -96,7 +96,9 @@ class TestPortalPermissions(FrappeTestCase):
 		cls.bob = make_member("Portal Bob", BOB)
 		cls.alice_log = make_log(cls.alice)
 		cls.bob_log = make_log(cls.bob)
-		frappe.db.commit()
+		# No commit. FrappeTestCase registers a class-level rollback via
+		# addClassCleanup, so these fixtures live for the whole class and then
+		# vanish. Committing here would leave test members in the demo site.
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
