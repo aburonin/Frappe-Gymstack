@@ -59,10 +59,23 @@ app_license = "mit"
 # application home page (will override Website Settings)
 # home_page = "login"
 
-# website user home page (by Role)
-# role_home_page = {
-# 	"Role": "home_page"
-# }
+# Where a portal member lands after signing in. Without this they get
+# Frappe's stock /me, which says nothing about their membership.
+role_home_page = {
+	"Gym Member": "portal/membership",
+}
+
+# Adds "My Membership" to the portal sidebar. Synced into Portal Settings on
+# migrate. The role key matters: menu items are role-gated, which is why a
+# member never sees the stock Customer/Supplier entries.
+standard_portal_menu_items = [
+	{
+		"title": "My Membership",
+		"route": "/portal/membership",
+		"reference_doctype": "Gym Membership",
+		"role": "Gym Member",
+	},
+]
 
 # Generators
 # ----------

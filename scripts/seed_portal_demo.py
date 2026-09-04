@@ -136,12 +136,37 @@ def scans_for(member):
 		).insert(ignore_permissions=True)
 
 
+def tidy_portal_menu():
+	"""Hide the one stock menu item a gym member can actually see and cannot use.
+
+	Portal Settings entries are role-gated, so the Customer/Supplier items
+	(Orders, Invoices, Projects...) are already invisible to a member holding
+	only the Gym Member role. "Newsletter" is the exception -- it carries no
+	role, so it shows for everyone and then 403s for a Website User.
+
+	This is site data rather than an app hook: disabling it belongs to this
+	demo site, not to anyone who installs GymStack.
+	"""
+	settings = frappe.get_doc("Portal Settings")
+	changed = False
+
+	for item in settings.menu:
+		if item.title == "Newsletter" and item.enabled:
+			item.enabled = 0
+			changed = True
+
+	if changed:
+		settings.save(ignore_permissions=True)
+		print("portal menu: hid Newsletter")
+
+
 def main():
 	frappe.init(site=SITE)
 	frappe.connect()
 	frappe.set_user("Administrator")
 
 	create_portal_role()
+	tidy_portal_menu()
 
 	for spec in MEMBERS:
 		user_for(spec["email"], spec["name"])
