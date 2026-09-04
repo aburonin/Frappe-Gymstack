@@ -1,0 +1,241 @@
+{% extends "templates/web.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block page_content %}
+<div class="gs-portal">
+
+	{%- if not member -%}
+	<div class="gs-empty">
+		<h1>{{ _("Membership") }}</h1>
+		<p>{{ _("This account is not linked to a gym member. If you have just joined, reception will link it shortly.") }}</p>
+	</div>
+	{%- else -%}
+
+	<header class="gs-head">
+		<div>
+			<p class="gs-eyebrow">{{ _("Member") }} &middot; {{ member.name }}</p>
+			<h1>{{ member.member_name }}</h1>
+		</div>
+		<span class="gs-pill gs-pill-{{ member.status | lower }}">{{ _(member.status) }}</span>
+	</header>
+
+	{%- if membership -%}
+	<section class="gs-card">
+		<div class="gs-card-head">
+			<h2>{{ plan.plan_name }}</h2>
+			<span class="gs-pill gs-pill-{{ membership.status | lower }}">{{ _(membership.status) }}</span>
+		</div>
+
+		<dl class="gs-grid">
+			<div>
+				<dt>{{ _("Started") }}</dt>
+				<dd>{{ frappe.format(membership.start_date, "Date") }}</dd>
+			</div>
+			<div>
+				<dt>{{ _("Ends") }}</dt>
+				<dd>{{ frappe.format(membership.end_date, "Date") }}</dd>
+			</div>
+			<div>
+				<dt>{{ _("Days remaining") }}</dt>
+				<dd class="{% if days_remaining <= 7 %}gs-warn{% endif %}">{{ days_remaining }}</dd>
+			</div>
+			<div>
+				<dt>{{ _("Visits this month") }}</dt>
+				<dd>{{ visits_this_month }}</dd>
+			</div>
+		</dl>
+
+		{%- if membership.auto_renew -%}
+		<p class="gs-note">{{ _("This membership renews automatically.") }}</p>
+		{%- endif -%}
+
+		{%- if freeze_days_used -%}
+		<p class="gs-note">
+			{{ _("{0} of {1} freeze day(s) used. Your end date already includes them.").format(
+				freeze_days_used | int, plan.freeze_days_allowed | int) }}
+		</p>
+		{%- endif -%}
+	</section>
+
+	{%- if membership.freeze_log -%}
+	<section class="gs-card">
+		<h2>{{ _("Freeze history") }}</h2>
+		<table class="gs-table">
+			<thead>
+				<tr>
+					<th>{{ _("From") }}</th>
+					<th>{{ _("To") }}</th>
+					<th>{{ _("Days") }}</th>
+					<th>{{ _("Reason") }}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{%- for row in membership.freeze_log -%}
+				<tr>
+					<td>{{ frappe.format(row.from_date, "Date") }}</td>
+					<td>{{ frappe.format(row.to_date, "Date") }}</td>
+					<td>{{ row.days_used }}</td>
+					<td>{{ row.reason or "&mdash;" }}</td>
+				</tr>
+				{%- endfor -%}
+			</tbody>
+		</table>
+	</section>
+	{%- endif -%}
+
+	{%- if invoice -%}
+	<section class="gs-card">
+		<div class="gs-card-head">
+			<h2>{{ _("Invoice") }}</h2>
+			<span class="gs-pill gs-pill-{{ invoice.status | lower | replace(' ', '-') }}">{{ _(invoice.status) }}</span>
+		</div>
+		<dl class="gs-grid">
+			<div>
+				<dt>{{ _("Reference") }}</dt>
+				<dd>{{ invoice.name }}</dd>
+			</div>
+			<div>
+				<dt>{{ _("Total") }}</dt>
+				<dd>{{ frappe.format(invoice.grand_total, {"fieldtype": "Currency"}, currency=invoice.currency) }}</dd>
+			</div>
+			<div>
+				<dt>{{ _("Outstanding") }}</dt>
+				<dd class="{% if invoice.outstanding_amount > 0 %}gs-warn{% endif %}">
+					{{ frappe.format(invoice.outstanding_amount, {"fieldtype": "Currency"}, currency=invoice.currency) }}
+				</dd>
+			</div>
+			<div>
+				<dt>{{ _("Due") }}</dt>
+				<dd>{{ frappe.format(invoice.due_date, "Date") }}</dd>
+			</div>
+		</dl>
+	</section>
+	{%- endif -%}
+
+	{%- else -%}
+	<section class="gs-card">
+		<h2>{{ _("No membership on record") }}</h2>
+		<p>{{ _("Speak to reception to start a membership.") }}</p>
+	</section>
+	{%- endif -%}
+
+	<section class="gs-card">
+		<h2>{{ _("Recent activity") }}</h2>
+		{%- if visits -%}
+		<table class="gs-table">
+			<thead>
+				<tr>
+					<th>{{ _("When") }}</th>
+					<th>{{ _("Direction") }}</th>
+					<th>{{ _("Entry") }}</th>
+					<th>{{ _("Source") }}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{%- for visit in visits -%}
+				<tr>
+					<td>{{ frappe.format(visit.timestamp, "Datetime") }}</td>
+					<td>{{ _(visit.direction) }}</td>
+					<td>
+						{%- if visit.access_granted -%}
+						<span class="gs-tag gs-tag-ok">{{ _("Allowed") }}</span>
+						{%- else -%}
+						<span class="gs-tag gs-tag-no">{{ _("Refused") }}</span>
+						<span class="gs-reason">{{ visit.denial_reason }}</span>
+						{%- endif -%}
+					</td>
+					<td>{{ _(visit.source or "") }}</td>
+				</tr>
+				{%- endfor -%}
+			</tbody>
+		</table>
+		{%- else -%}
+		<p>{{ _("No check-ins recorded yet.") }}</p>
+		{%- endif -%}
+	</section>
+
+	{%- endif -%}
+</div>
+{% endblock %}
+
+{% block style %}
+{{ super() }}
+<style>
+	.gs-portal { max-width: 820px; margin: 0 auto; padding: 1rem 0 4rem; }
+
+	.gs-head {
+		display: flex; align-items: flex-start; justify-content: space-between;
+		gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem;
+	}
+	.gs-head h1 { margin: .15rem 0 0; font-size: 1.9rem; }
+	.gs-eyebrow {
+		margin: 0; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase;
+		color: var(--text-muted, #6b7280);
+	}
+
+	.gs-card {
+		border: 1px solid var(--border-color, #e5e7eb);
+		border-radius: 10px; padding: 1.25rem 1.4rem; margin-bottom: 1.1rem;
+		background: var(--card-bg, #fff);
+	}
+	.gs-card h2 { font-size: 1.05rem; margin: 0 0 .9rem; }
+	.gs-card-head {
+		display: flex; align-items: center; justify-content: space-between;
+		gap: .75rem; flex-wrap: wrap;
+	}
+	.gs-card-head h2 { margin: 0 0 .9rem; }
+
+	.gs-grid {
+		display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+		gap: 1rem 1.25rem; margin: 0;
+	}
+	.gs-grid dt {
+		font-size: .74rem; letter-spacing: .05em; text-transform: uppercase;
+		font-weight: 500; color: var(--text-muted, #6b7280); margin-bottom: .2rem;
+	}
+	.gs-grid dd { margin: 0; font-size: 1.15rem; font-weight: 600; }
+
+	.gs-warn { color: #b45309; }
+	.gs-note {
+		margin: 1rem 0 0; padding-top: .8rem; font-size: .88rem;
+		color: var(--text-muted, #6b7280);
+		border-top: 1px solid var(--border-color, #e5e7eb);
+	}
+
+	.gs-pill {
+		display: inline-block; padding: .2rem .65rem; border-radius: 999px;
+		font-size: .75rem; font-weight: 600; letter-spacing: .03em;
+		background: #f3f4f6; color: #374151; white-space: nowrap;
+	}
+	.gs-pill-active, .gs-pill-paid { background: #dcfce7; color: #166534; }
+	.gs-pill-expired, .gs-pill-banned, .gs-pill-overdue { background: #fee2e2; color: #991b1b; }
+	.gs-pill-frozen { background: #dbeafe; color: #1e40af; }
+	.gs-pill-unpaid, .gs-pill-cancelled { background: #fef3c7; color: #92400e; }
+
+	.gs-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+	.gs-table th {
+		text-align: left; font-size: .74rem; letter-spacing: .05em;
+		text-transform: uppercase; font-weight: 500;
+		color: var(--text-muted, #6b7280);
+		padding: 0 .6rem .5rem 0; border-bottom: 1px solid var(--border-color, #e5e7eb);
+	}
+	.gs-table td {
+		padding: .55rem .6rem .55rem 0;
+		border-bottom: 1px solid var(--border-color, #f3f4f6);
+	}
+	.gs-table tr:last-child td { border-bottom: 0; }
+
+	.gs-tag {
+		display: inline-block; padding: .1rem .5rem; border-radius: 4px;
+		font-size: .74rem; font-weight: 600;
+	}
+	.gs-tag-ok { background: #dcfce7; color: #166534; }
+	.gs-tag-no { background: #fee2e2; color: #991b1b; }
+	.gs-reason {
+		display: block; font-size: .76rem; color: var(--text-muted, #6b7280); margin-top: .15rem;
+	}
+
+	.gs-empty { text-align: center; padding: 3rem 1rem; }
+</style>
+{% endblock %}

@@ -85,6 +85,13 @@ app_license = "mit"
 # before_install = "gymstack.install.before_install"
 after_install = "gymstack.install.after_install"
 
+# Migration
+# ---------
+# The portal role is recreated by migrate with desk_access = 1; this puts it
+# back. See gymstack/install.py:create_portal_role.
+
+after_migrate = "gymstack.install.after_migrate"
+
 # Uninstallation
 # ------------
 
@@ -121,15 +128,21 @@ after_install = "gymstack.install.after_install"
 
 # Permissions
 # -----------
-# Permissions evaluated in scripted ways
+# Row-level access for portal members. Both hooks are needed: the query
+# conditions filter lists, has_permission guards a direct single-document
+# fetch. See gymstack/permissions.py for why one without the other leaks.
 
-# permission_query_conditions = {
-# 	"Event": "frappe.desk.doctype.event.event.get_permission_query_conditions",
-# }
-#
-# has_permission = {
-# 	"Event": "frappe.desk.doctype.event.event.has_permission",
-# }
+permission_query_conditions = {
+	"Gym Member": "gymstack.permissions.gym_member_query",
+	"Gym Membership": "gymstack.permissions.gym_membership_query",
+	"Attendance Log": "gymstack.permissions.attendance_log_query",
+}
+
+has_permission = {
+	"Gym Member": "gymstack.permissions.gym_member_has_permission",
+	"Gym Membership": "gymstack.permissions.gym_membership_has_permission",
+	"Attendance Log": "gymstack.permissions.attendance_log_has_permission",
+}
 
 # DocType Class
 # ---------------

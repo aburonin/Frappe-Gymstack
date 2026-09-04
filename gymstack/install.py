@@ -4,10 +4,22 @@
 import frappe
 
 from gymstack.api.attendance import DEVICE_ROLE
+from gymstack.permissions import PORTAL_ROLE
 
 
 def after_install():
 	create_device_role()
+	create_portal_role()
+
+
+def after_migrate():
+	"""Re-assert the portal role's desk_access on every migrate.
+
+	after_install fires once, and only on a fresh install. The role is
+	(re)created by migrate itself, with the wrong default -- so the
+	correction has to run at the same point, not just at install.
+	"""
+	create_portal_role()
 
 
 def create_device_role():
@@ -25,3 +37,34 @@ def create_device_role():
 				"desk_access": 0,
 			}
 		).insert(ignore_permissions=True)
+
+
+def create_portal_role():
+	"""The role a member holds on the website, and nothing more.
+
+	desk_access is 0 deliberately: a member signing in should land on the
+	portal, never on /app. What they can actually see is narrowed further by
+	the permission_query_conditions in gymstack/permissions.py -- this role
+	only grants read on the DocTypes, not the right to read anyone's row.
+
+	This corrects desk_access on an existing role rather than skipping it,
+	and that is not defensive padding. `bench migrate` auto-creates any role
+	named in a DocType's permissions before after_install runs, and the role
+	it creates defaults to desk_access = 1. Frappe then promotes every user
+	holding it to System User, which hands members the desk. Creating the
+	role only when absent leaves that default in place.
+	"""
+	if frappe.db.exists("Role", PORTAL_ROLE):
+		role = frappe.get_doc("Role", PORTAL_ROLE)
+		if role.desk_access:
+			role.desk_access = 0
+			role.save(ignore_permissions=True)
+		return
+
+	frappe.get_doc(
+		{
+			"doctype": "Role",
+			"role_name": PORTAL_ROLE,
+			"desk_access": 0,
+		}
+	).insert(ignore_permissions=True)

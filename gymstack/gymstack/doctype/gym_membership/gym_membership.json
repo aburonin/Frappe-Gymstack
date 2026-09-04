@@ -124,6 +124,10 @@
    "share": 1,
    "submit": 1,
    "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Gym Member"
   }
  ],
  "row_format": "Dynamic",
