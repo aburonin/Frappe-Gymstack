@@ -12,6 +12,10 @@ from frappe.utils import add_days, add_to_date, now_datetime, today
 
 RENEWAL_NOTICE_DAYS = 7
 
+# A Pending event whose queued job never ran (worker restart, Redis flush)
+# has no next_attempt_at. Give the original job this long before sweeping it.
+ORPHAN_GRACE_MINUTES = 5
+
 
 def expire_memberships():
 	"""Daily: mark submitted Active memberships whose end_date has passed."""
@@ -127,3 +131,49 @@ def _open_todo_exists(reference_type, reference_name, description=None):
 		filters["description"] = description
 
 	return bool(frappe.db.exists("ToDo", filters))
+
+
+def retry_payment_events():
+	"""Cron: re-enqueue payment events whose backoff has elapsed.
+
+	Two populations get picked up:
+
+	* events the processor scheduled a retry for, once next_attempt_at passes
+	* orphans -- Pending with no next_attempt_at, older than the grace period.
+	  Their job was enqueued but never ran, because the worker died between
+	  the commit and the pickup. Without this they would sit Pending forever.
+
+	Re-enqueue is safe: process_event returns early on an already-terminal
+	row, and the job_id/deduplicate pair stops a second copy queueing.
+	"""
+	from gymstack.payments.processor import process_event
+
+	due = frappe.db.get_all(
+		"Payment Event",
+		filters={
+			"processing_status": "Pending",
+			"next_attempt_at": ("<=", now_datetime()),
+		},
+		pluck="name",
+	)
+
+	orphans = frappe.db.get_all(
+		"Payment Event",
+		filters={
+			"processing_status": "Pending",
+			"next_attempt_at": ("is", "not set"),
+			"creation": ("<", add_to_date(now_datetime(), minutes=-ORPHAN_GRACE_MINUTES)),
+		},
+		pluck="name",
+	)
+
+	for name in dict.fromkeys(due + orphans):
+		frappe.enqueue(
+			process_event,
+			queue="long",
+			event_name=name,
+			job_id=f"gymstack-payment-{name}",
+			deduplicate=True,
+		)
+
+	return {"retried": len(due), "orphans": len(orphans)}

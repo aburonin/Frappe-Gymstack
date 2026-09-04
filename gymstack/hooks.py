@@ -294,4 +294,11 @@ scheduler_events = {
 	"hourly": [
 		"gymstack.tasks.flag_stale_devices",
 	],
+	# Payment retries need finer granularity than "hourly" -- the first
+	# backoff is 30s. Cron is the only frequency that allows it.
+	"cron": {
+		"*/5 * * * *": [
+			"gymstack.tasks.retry_payment_events",
+		],
+	},
 }

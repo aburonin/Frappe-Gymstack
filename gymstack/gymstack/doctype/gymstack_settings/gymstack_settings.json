@@ -10,7 +10,13 @@
   "min_confidence",
   "dedup_window_seconds",
   "column_break_1",
-  "device_heartbeat_grace_hours"
+  "device_heartbeat_grace_hours",
+  "payments_section",
+  "stripe_webhook_secret",
+  "stripe_tolerance_seconds",
+  "payments_column_break",
+  "payment_max_attempts",
+  "payment_retry_base_seconds"
  ],
  "fields": [
   {
@@ -43,13 +49,49 @@
    "fieldname": "device_heartbeat_grace_hours",
    "fieldtype": "Int",
    "label": "Device Heartbeat Grace (Hours)"
+  },
+  {
+   "fieldname": "payments_section",
+   "fieldtype": "Section Break",
+   "label": "Payments"
+  },
+  {
+   "description": "whsec_... From the Stripe dashboard or `stripe listen`. Password fieldtype so it is encrypted at rest and never rendered.",
+   "fieldname": "stripe_webhook_secret",
+   "fieldtype": "Password",
+   "label": "Stripe Webhook Signing Secret"
+  },
+  {
+   "default": "300",
+   "description": "Reject signatures older than this. Blocks replay of a captured request.",
+   "fieldname": "stripe_tolerance_seconds",
+   "fieldtype": "Int",
+   "label": "Signature Tolerance (seconds)"
+  },
+  {
+   "fieldname": "payments_column_break",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "5",
+   "description": "After this many failures the event is marked Failed and a ToDo is raised.",
+   "fieldname": "payment_max_attempts",
+   "fieldtype": "Int",
+   "label": "Max Processing Attempts"
+  },
+  {
+   "default": "30",
+   "description": "Exponential backoff base: delay = base * 2^attempt, plus jitter.",
+   "fieldname": "payment_retry_base_seconds",
+   "fieldtype": "Int",
+   "label": "Retry Base Delay (seconds)"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-09-03 14:52:15.815145",
+ "modified": "2026-09-04 14:47:06.228965",
  "modified_by": "Administrator",
  "module": "GymStack",
  "name": "GymStack Settings",
