@@ -114,6 +114,24 @@
   {
    "hidden": 0,
    "is_query_report": 0,
+   "label": "Reconciliation",
+   "link_count": 1,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Payment Reconciliation Run",
+   "link_count": 0,
+   "link_to": "Payment Reconciliation Run",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
    "label": "Configuration",
    "link_count": 1,
    "onboard": 0,
@@ -130,7 +148,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-09-05 05:00:00.000000",
+ "modified": "2026-09-06 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "GymStack",
  "name": "GymStack",

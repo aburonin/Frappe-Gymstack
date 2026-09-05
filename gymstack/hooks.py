@@ -290,6 +290,9 @@ scheduler_events = {
 	"daily": [
 		"gymstack.tasks.expire_memberships",
 		"gymstack.tasks.send_renewal_reminders",
+		# The other half of the payments story: retries and idempotency only
+		# cover events that arrived. This finds the ones that never did.
+		"gymstack.tasks.reconcile_payments",
 	],
 	"hourly": [
 		"gymstack.tasks.flag_stale_devices",

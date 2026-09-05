@@ -1,7 +1,7 @@
 # GymStack — working notes
 
 Gym membership management as a Frappe/ERPNext **v15** app: memberships,
-attendance capture, Stripe payment ingestion and (Phase 6) reconciliation.
+attendance capture, Stripe payment ingestion and nightly reconciliation.
 
 This is a portfolio artifact, not a product. It exists to answer two questions
 concretely: *"show me a Frappe portal you built"* and *"describe an integration
@@ -19,10 +19,12 @@ Only the outermost is the repo. This trips everyone once.
     gymstack/                 <- repo root: .git, pyproject.toml, CLAUDE.md
       gymstack/               <- Python package: hooks.py, modules.txt, www/
         gymstack/             <- module "GymStack" (from modules.txt)
-          doctype/            <- 9 DocTypes
+          doctype/            <- 11 DocTypes
           workspace/gymstack/ <- desk workspace fixture
           dashboard_chart/    <- "Payment Status" donut
-      scripts/                <- simulators + demo seed, stdlib only
+        payments/             <- signature, webhook state machine
+        reconciliation/       <- gateway ledger, matcher, nightly runner
+      scripts/                <- simulators + demo seeds
 
 `hooks.py` is the app's entire contract with the framework — read it first.
 
@@ -32,6 +34,12 @@ Bench commands run inside the container. On the Windows box a `gs.sh` wrapper
 lives one level above `frappe_docker/`; on macOS run `bench` directly.
 
     bench --site gym.localhost migrate     # after ANY hooks.py / DocType / workspace change
+
+**Editing a workspace or dashboard chart JSON is not enough on its own.**
+`frappe/modules/import_file.py` skips a fixture whose `modified` timestamp is
+not newer than the row already in the database, so migrate reports success and
+changes nothing. Bump `modified` in the JSON when you edit one by hand — a
+DocType edit through the desk does this for you, a text edit does not.
     bench --site gym.localhost clear-cache
     bench build --app gymstack
 
@@ -46,11 +54,12 @@ Gateway`, which lives in the separate `payments` app that is not installed:
 Nothing is wrong with this app. Run modules individually:
 
     bench --site gym.localhost run-tests --module gymstack.tests.test_payments
+    bench --site gym.localhost run-tests --module gymstack.tests.test_reconciliation
     bench --site gym.localhost run-tests --module gymstack.tests.test_portal_permissions
     bench --site gym.localhost run-tests --module gymstack.gymstack.doctype.gym_membership.test_gym_membership
     bench --site gym.localhost run-tests --module gymstack.gymstack.doctype.attendance_log.test_attendance_log
 
-40 tests total. `allow_tests` must be set first:
+74 tests total. `allow_tests` must be set first:
 
     bench --site gym.localhost set-config allow_tests true
 
@@ -68,6 +77,13 @@ Standard library only — the wire format should stay visible.
 
     scripts/simulate_scans.py           GYMSTACK_URL / _KEY / _SECRET
     scripts/simulate_stripe_webhook.py  GYMSTACK_URL / _WEBHOOK_SECRET
+
+The two simulators are standard library only. The two seed scripts
+(`seed_portal_demo.py`, `seed_reconciliation_demo.py`) run inside the bench env
+and use frappe, because they write site data rather than drive the wire.
+
+    cd sites && ../env/bin/python ../apps/gymstack/scripts/seed_reconciliation_demo.py
+    bench --site gym.localhost execute gymstack.tasks.reconcile_payments
 
 A signed webhook cannot be triggered from the desk UI — the signature *is* the
 authentication, so use the simulator.
@@ -135,6 +151,61 @@ Writing `attempts` / `next_attempt_at` and then re-raising loses them to the
 worker's rollback, so the event retries forever at attempt 1 and never reaches
 the cap or the ToDo.
 
+**Reconciliation heals exactly one thing, and it does not write state itself.**
+A payment the gateway knows about and we do not is turned back into a synthetic
+`Payment Event` and pushed through `process_event` — the same function the
+webhook uses. If the healer wrote `Gym Payment` directly it would be a second
+way for a payment to change, obeying none of the rules the first way obeys: no
+ordering by gateway clock, no terminal-state refusal, no same-second rank
+tie-break, no double-pay guard. All of it would have to be reimplemented and
+would eventually disagree. Replaying means a healed payment is
+indistinguishable from one that arrived normally.
+
+**A replayed event carries the gateway's timestamp, never `now()`.** Stamped
+with receipt time it looks newer than everything else and can therefore run
+state backwards — a replayed old `succeeded` overwriting a `refunded` is
+precisely the failure the ordering rule exists to prevent. The healer must not
+cause the bug the state machine was built to stop.
+
+**A replay's `event_id` is deterministic**, `evt_recon_{object}_{status}_{unix}`.
+Two runs seeing the same unhealed drift build the same id, the unique
+constraint on `Payment Event.event_id` refuses the second, and the pass is
+idempotent for free — the same guarantee Phase 5 already rests on, rather than
+a "have I healed this?" flag needing its own correctness argument. The insert
+is wrapped in a **savepoint**, not a bare `frappe.db.rollback()`: unlike the
+webhook receiver, the run has its own record and a half-written report to
+protect, and a full rollback would throw both away.
+
+**Only "the gateway is right and we did not hear it" is safe to replay.** An
+amount mismatch means either the wrong object was matched or the charge was
+partially captured — writing a guessed number moves money. An unsettled
+invoice is nearly always `get_payment_entry` having thrown, and replaying just
+throws again. An orphan settlement would have to cancel a submitted Payment
+Entry, which is a ledger movement and a person's decision. A self-healing job
+willing to guess is worse than no job.
+
+**Reconcile on the invoice's `outstanding_amount`, not on whether we hold a
+`payment_entry` link.** The link records *how* it was settled; the outstanding
+amount records *whether*. An invoice cleared by an entry raised elsewhere is a
+nightly false positive on money otherwise — and nothing is lost, because a
+`get_payment_entry` that threw leaves the full amount outstanding anyway.
+
+**A refund is invisible on the PaymentIntent.** `status` stays `succeeded`
+forever; the refund lives on the charge. The ledger request carries
+`expand[]=data.latest_charge`. Reconciling on `intent.status` alone would mean
+the one drift that actually costs money is the one this job structurally cannot
+see.
+
+**A missing ledger refuses, it does not report clean.** No Stripe key and no
+fixture raises `GatewayError` and fails the run. "Nothing configured" must
+never be able to impersonate "the gateway saw nothing", which would reconcile
+green against every local row while checking nothing at all.
+
+**The window overlaps on purpose** — 25 hours, not 24 — so an event landing on
+the boundary is not missed by both runs, and anything created in the last 15
+minutes is skipped because it is still legitimately in flight. Overlap is free
+precisely because the pass is idempotent.
+
 **Frappe has no `enqueue_in`.** Backoff is a `next_attempt_at` column swept by
 the `*/5 * * * *` cron entry. Hourly is far too coarse for a 30-second first
 retry, and the sweep also catches orphans whose worker died.
@@ -147,6 +218,21 @@ retry, and the sweep also catches orphans whose worker died.
   the scanner could not authenticate; fresh installs were unaffected, which is
   why it went unnoticed. If you are on a bench that predates the fix, one
   `bench --site <site> migrate` is now enough.
+- **The Stripe ledger client has never run against a live account.** This site
+  has no keys, so `reconciliation/gateway.py` always takes the fixture branch.
+  The HTTP path — Bearer auth, `created[gte]`/`created[lte]`, cursor pagination
+  on `has_more`, `expand[]=data.latest_charge` — is real, reviewable code, but
+  say plainly that it is unexercised rather than implying it is tested.
+- **The commit ordering in `reconciliation/runner.py` is not covered by the
+  suite.** `_checkpoint()` and `_discard()` are no-ops under `frappe.flags.in_test`,
+  because a real commit there defeats `FrappeTestCase`'s class-level rollback and
+  leaves reconciliation runs and synthetic payment events in the demo site. The
+  logic around them is tested; the transaction boundary itself is verified by
+  running the job for real.
+- **One ToDo per unresolved object, not per finding.** Two different
+  discrepancies on the same `Gym Payment` collapse into a single open task. That
+  is deliberate — the run report carries the detail, the ToDo is only the nudge —
+  but it does mean the task text names whichever finding came first.
 - **A non-JSON request body returns 500, not 400.** Frappe parses the body while
   building `form_dict`, before any whitelisted method or `before_request` hook,
   so there is no application-level place to intercept it. Valid JSON with the

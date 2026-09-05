@@ -1,0 +1,126 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-09-06 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "kind",
+  "severity",
+  "gateway_object_id",
+  "detail",
+  "section_values",
+  "local_value",
+  "column_break_1",
+  "gateway_value",
+  "section_links",
+  "gym_payment",
+  "sales_invoice",
+  "column_break_2",
+  "payment_event",
+  "action_taken"
+ ],
+ "fields": [
+  {
+   "description": "Which of the seven checks in gymstack/reconciliation/matcher.py fired.",
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Kind",
+   "options": "Missing Locally\nMissing At Gateway\nStatus Mismatch\nAmount Mismatch\nUnsettled Invoice\nOrphan Settlement\nStuck Event",
+   "reqd": 1
+  },
+  {
+   "default": "Warning",
+   "fieldname": "severity",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Severity",
+   "options": "Info\nWarning\nCritical"
+  },
+  {
+   "description": "The PaymentIntent id. This is the only key the matcher joins on.",
+   "fieldname": "gateway_object_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Gateway Object ID"
+  },
+  {
+   "fieldname": "detail",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Detail"
+  },
+  {
+   "fieldname": "section_values",
+   "fieldtype": "Section Break",
+   "label": "What Each Side Said"
+  },
+  {
+   "fieldname": "local_value",
+   "fieldtype": "Data",
+   "label": "Local Value"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gateway_value",
+   "fieldtype": "Data",
+   "label": "Gateway Value"
+  },
+  {
+   "fieldname": "section_links",
+   "fieldtype": "Section Break",
+   "label": "References"
+  },
+  {
+   "fieldname": "gym_payment",
+   "fieldtype": "Link",
+   "label": "Gym Payment",
+   "options": "Gym Payment"
+  },
+  {
+   "fieldname": "sales_invoice",
+   "fieldtype": "Link",
+   "label": "Sales Invoice",
+   "options": "Sales Invoice"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The synthetic event a replay inserted, when this row was healed.",
+   "fieldname": "payment_event",
+   "fieldtype": "Link",
+   "label": "Payment Event",
+   "options": "Payment Event"
+  },
+  {
+   "default": "None",
+   "description": "Only Missing Locally and a gateway-ahead Status Mismatch are ever replayed. Everything else is reported for a human.",
+   "fieldname": "action_taken",
+   "fieldtype": "Select",
+   "label": "Action Taken",
+   "options": "None\nReplayed\nToDo Raised"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-09-06 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "GymStack",
+ "name": "Reconciliation Discrepancy",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

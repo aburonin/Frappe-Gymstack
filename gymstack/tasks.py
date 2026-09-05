@@ -177,3 +177,18 @@ def retry_payment_events():
 		)
 
 	return {"retried": len(due), "orphans": len(orphans)}
+
+
+def reconcile_payments():
+	"""Daily: compare our payment state against the gateway's own ledger.
+
+	The webhook path only ever sees events that arrived. This is the job that
+	notices the ones that did not -- see gymstack/reconciliation/matcher.py for
+	the seven checks and why only one of them is allowed to heal.
+
+	The scheduler is off on the demo site, so run it by hand:
+	    bench --site gym.localhost execute gymstack.tasks.reconcile_payments
+	"""
+	from gymstack.reconciliation.runner import run_reconciliation
+
+	return run_reconciliation()

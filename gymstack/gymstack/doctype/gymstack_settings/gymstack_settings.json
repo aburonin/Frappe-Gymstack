@@ -16,7 +16,13 @@
   "stripe_tolerance_seconds",
   "payments_column_break",
   "payment_max_attempts",
-  "payment_retry_base_seconds"
+  "payment_retry_base_seconds",
+  "reconciliation_section",
+  "stripe_secret_key",
+  "stripe_ledger_fixture",
+  "reconciliation_column_break",
+  "reconcile_lookback_hours",
+  "reconcile_grace_minutes"
  ],
  "fields": [
   {
@@ -85,6 +91,42 @@
    "fieldname": "payment_retry_base_seconds",
    "fieldtype": "Int",
    "label": "Retry Base Delay (seconds)"
+  },
+  {
+   "fieldname": "reconciliation_section",
+   "fieldtype": "Section Break",
+   "label": "Reconciliation"
+  },
+  {
+   "description": "Live Stripe secret key. Absent means the nightly run reads the fixture below instead -- it never silently reconciles against nothing.",
+   "fieldname": "stripe_secret_key",
+   "fieldtype": "Password",
+   "label": "Stripe Secret Key"
+  },
+  {
+   "default": "scripts/fixtures/gateway_ledger.json",
+   "description": "App-relative path to a stand-in gateway ledger, used when no secret key is set.",
+   "fieldname": "stripe_ledger_fixture",
+   "fieldtype": "Data",
+   "label": "Gateway Ledger Fixture"
+  },
+  {
+   "fieldname": "reconciliation_column_break",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "25",
+   "description": "How far back each run looks. 25, not 24: one hour of deliberate overlap so an event landing on the boundary is not missed by both runs.",
+   "fieldname": "reconcile_lookback_hours",
+   "fieldtype": "Int",
+   "label": "Lookback Hours"
+  },
+  {
+   "default": "15",
+   "description": "Anything this new is still legitimately in flight and is skipped, so a run does not report its own race as a failure.",
+   "fieldname": "reconcile_grace_minutes",
+   "fieldtype": "Int",
+   "label": "Grace Minutes"
   }
  ],
  "grid_page_length": 50,

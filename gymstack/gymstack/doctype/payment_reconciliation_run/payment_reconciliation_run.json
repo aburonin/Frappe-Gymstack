@@ -1,0 +1,193 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-09-06 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "status",
+  "gateway",
+  "source",
+  "column_break_1",
+  "run_started",
+  "run_finished",
+  "window_start",
+  "window_end",
+  "section_totals",
+  "gateway_count",
+  "local_count",
+  "column_break_2",
+  "matched_count",
+  "discrepancy_count",
+  "healed_count",
+  "section_discrepancies",
+  "discrepancies",
+  "section_error",
+  "error_log"
+ ],
+ "fields": [
+  {
+   "default": "REC-.YYYY.-",
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "REC-.YYYY.-",
+   "reqd": 1
+  },
+  {
+   "default": "Running",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Running\nCompleted\nFailed",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "default": "Stripe",
+   "fieldname": "gateway",
+   "fieldtype": "Select",
+   "label": "Gateway",
+   "options": "Stripe",
+   "read_only": 1
+  },
+  {
+   "description": "Where this run's ledger came from. A run states its own provenance so a green result read months later is not ambiguous.",
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Ledger Source",
+   "options": "\nStripe API\nFixture",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "run_started",
+   "fieldtype": "Datetime",
+   "label": "Run Started",
+   "read_only": 1
+  },
+  {
+   "fieldname": "run_finished",
+   "fieldtype": "Datetime",
+   "label": "Run Finished",
+   "read_only": 1
+  },
+  {
+   "description": "Deliberately overlaps the previous run. See matcher.py on why the overlap is free.",
+   "fieldname": "window_start",
+   "fieldtype": "Datetime",
+   "label": "Window Start",
+   "read_only": 1
+  },
+  {
+   "fieldname": "window_end",
+   "fieldtype": "Datetime",
+   "label": "Window End",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_totals",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "gateway_count",
+   "fieldtype": "Int",
+   "label": "Gateway Rows",
+   "read_only": 1
+  },
+  {
+   "fieldname": "local_count",
+   "fieldtype": "Int",
+   "label": "Local Rows",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "matched_count",
+   "fieldtype": "Int",
+   "label": "Matched",
+   "read_only": 1
+  },
+  {
+   "fieldname": "discrepancy_count",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Discrepancies",
+   "read_only": 1
+  },
+  {
+   "description": "How many were replayed through the payment state machine. Zero on a second run over the same drift is the correct result, not a failure.",
+   "fieldname": "healed_count",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Healed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_discrepancies",
+   "fieldtype": "Section Break",
+   "label": "Discrepancies"
+  },
+  {
+   "fieldname": "discrepancies",
+   "fieldtype": "Table",
+   "label": "Discrepancies",
+   "options": "Reconciliation Discrepancy",
+   "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "error_log",
+   "fieldname": "section_error",
+   "fieldtype": "Section Break",
+   "label": "Error"
+  },
+  {
+   "description": "A run that dies half way still leaves a readable record. Nothing here is re-raised at the scheduler.",
+   "fieldname": "error_log",
+   "fieldtype": "Code",
+   "label": "Error Log",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-09-06 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "GymStack",
+ "name": "Payment Reconciliation Run",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
