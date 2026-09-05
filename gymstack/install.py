@@ -13,12 +13,21 @@ def after_install():
 
 
 def after_migrate():
-	"""Re-assert the portal role's desk_access on every migrate.
+	"""Re-assert both roles on every migrate.
 
-	after_install fires once, and only on a fresh install. The role is
-	(re)created by migrate itself, with the wrong default -- so the
-	correction has to run at the same point, not just at install.
+	after_install fires once, and only on a fresh install. Two separate
+	things go wrong if this only corrects the portal role.
+
+	The portal role is (re)created by migrate itself with the wrong
+	desk_access default, so the correction has to run at the same point.
+
+	The device role is never created by migrate at all -- nothing names it
+	in a DocType permissions block -- so any bench that installed the app
+	before the role existed never acquires it, and the scanner cannot
+	authenticate. A fresh install is unaffected, which is exactly why this
+	went unnoticed until an existing bench pulled Phase 3.
 	"""
+	create_device_role()
 	create_portal_role()
 
 

@@ -141,12 +141,12 @@ retry, and the sweep also catches orphans whose worker died.
 
 ## Known issues
 
-- **`create_device_role()` runs only in `after_install`.** Any bench that
-  installed the app before Phase 3 never gets the `Attendance Device` role, and
-  `after_migrate` re-asserts only the portal role. Fresh installs are fine;
-  upgrades silently lose the scanner role. Workaround:
-  `bench --site <site> execute gymstack.install.create_device_role`.
-  The fix is to call it from `after_migrate` too.
+- ~~`create_device_role()` runs only in `after_install`.~~ **Fixed.**
+  `after_migrate` now calls it alongside `create_portal_role()`. A bench that
+  installed the app before Phase 3 never got the `Attendance Device` role, so
+  the scanner could not authenticate; fresh installs were unaffected, which is
+  why it went unnoticed. If you are on a bench that predates the fix, one
+  `bench --site <site> migrate` is now enough.
 - **A non-JSON request body returns 500, not 400.** Frappe parses the body while
   building `form_dict`, before any whitelisted method or `before_request` hook,
   so there is no application-level place to intercept it. Valid JSON with the
