@@ -1,0 +1,192 @@
+{
+ "charts": [
+  {
+   "chart_name": "Payment Status",
+   "label": "Payment Status"
+  }
+ ],
+ "content": "[{\"id\": \"gsHdrPay01\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Payments</b></span>\", \"col\": 12}}, {\"id\": \"gsChart0001\", \"type\": \"chart\", \"data\": {\"chart_name\": \"Payment Status\", \"col\": 12}}, {\"id\": \"gsSpacer001\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gsHdrQuick1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Quick Access</b></span>\", \"col\": 12}}, {\"id\": \"gsShort0000\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Gym Member\", \"col\": 3}}, {\"id\": \"gsShort0001\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Gym Membership\", \"col\": 3}}, {\"id\": \"gsShort0002\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Gym Payment\", \"col\": 3}}, {\"id\": \"gsShort0003\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Payment Event\", \"col\": 3}}, {\"id\": \"gsShort0004\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Attendance Log\", \"col\": 3}}, {\"id\": \"gsSpacer002\", \"type\": \"spacer\", \"data\": {\"col\": 12}}, {\"id\": \"gsHdrAll001\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>All GymStack</b></span>\", \"col\": 12}}, {\"id\": \"gsCard00000\", \"type\": \"card\", \"data\": {\"card_name\": \"Memberships\", \"col\": 4}}, {\"id\": \"gsCard00001\", \"type\": \"card\", \"data\": {\"card_name\": \"Payments\", \"col\": 4}}, {\"id\": \"gsCard00002\", \"type\": \"card\", \"data\": {\"card_name\": \"Attendance\", \"col\": 4}}, {\"id\": \"gsCard00003\", \"type\": \"card\", \"data\": {\"card_name\": \"Configuration\", \"col\": 4}}]",
+ "creation": "2026-09-05 05:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "heart-rate",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "GymStack",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Memberships",
+   "link_count": 3,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Gym Member",
+   "link_count": 0,
+   "link_to": "Gym Member",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Gym Membership",
+   "link_count": 0,
+   "link_to": "Gym Membership",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Membership Plan",
+   "link_count": 0,
+   "link_to": "Membership Plan",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Payments",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Gym Payment",
+   "link_count": 0,
+   "link_to": "Gym Payment",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Payment Event",
+   "link_count": 0,
+   "link_to": "Payment Event",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Attendance",
+   "link_count": 2,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Attendance Log",
+   "link_count": 0,
+   "link_to": "Attendance Log",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Attendance Device",
+   "link_count": 0,
+   "link_to": "Attendance Device",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Configuration",
+   "link_count": 1,
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "GymStack Settings",
+   "link_count": 0,
+   "link_to": "GymStack Settings",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  }
+ ],
+ "modified": "2026-09-05 05:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "GymStack",
+ "name": "GymStack",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "restrict_to_domain": "",
+ "roles": [],
+ "sequence_id": 1.0,
+ "shortcuts": [
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "format": "{} Members",
+   "label": "Gym Member",
+   "link_to": "Gym Member",
+   "type": "DocType"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "format": "{} Active",
+   "label": "Gym Membership",
+   "link_to": "Gym Membership",
+   "stats_filter": "{\n    \"status\": \"Active\"\n}",
+   "type": "DocType"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "format": "{} Succeeded",
+   "label": "Gym Payment",
+   "link_to": "Gym Payment",
+   "stats_filter": "{\n    \"status\": \"Succeeded\"\n}",
+   "type": "DocType"
+  },
+  {
+   "color": "Red",
+   "doc_view": "List",
+   "format": "{} Failed",
+   "label": "Payment Event",
+   "link_to": "Payment Event",
+   "stats_filter": "{\n    \"processing_status\": \"Failed\"\n}",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "List",
+   "format": "{} Denied",
+   "label": "Attendance Log",
+   "link_to": "Attendance Log",
+   "stats_filter": "{\n    \"access_granted\": 0\n}",
+   "type": "DocType"
+  }
+ ],
+ "title": "GymStack"
+}
