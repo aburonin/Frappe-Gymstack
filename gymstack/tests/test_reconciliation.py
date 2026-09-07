@@ -320,6 +320,25 @@ class TestReplay(FrappeTestCase):
 
 		self.assertEqual(frappe.db.get_value("Gym Payment", obj, "status"), "Refunded")
 
+	def test_a_refused_replay_is_reported_as_refused_not_healed(self):
+		"""Inserting an event is not the same as applying one.
+
+		The stale replay above proves the *state* is protected. This proves the
+		*report* is honest about it: process_event returned Ignored, so the run
+		must not count a heal. A reconciliation report that overstates what it
+		fixed is the exact failure this phase exists to prevent -- it turns a
+		green run into something nobody can trust.
+		"""
+		obj = f"pi_{frappe.generate_hash(length=12)}"
+		runner._replay(intent(obj, status="Refunded", created=now_datetime()))
+
+		stale = add_to_date(now_datetime(), hours=-6)
+		name, outcome = runner._replay(intent(obj, status="Succeeded", created=stale))
+
+		self.assertEqual(outcome, runner.REFUSED)
+		self.assertIsNotNone(name, "the event is still recorded; only the application was refused")
+		self.assertEqual(frappe.db.get_value("Gym Payment", obj, "status"), "Refunded")
+
 	def test_a_pending_intent_is_not_replayed(self):
 		"""Nothing has happened at the gateway, so there is no event to invent."""
 		name, outcome = runner._replay(intent(f"pi_{frappe.generate_hash(length=12)}", status="Pending"))

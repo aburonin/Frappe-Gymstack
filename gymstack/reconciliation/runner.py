@@ -67,6 +67,11 @@ REPLAY_PREFIX = "evt_recon"
 REPLAYED = "replayed"
 DUPLICATE = "duplicate"
 NOT_APPLICABLE = "not_applicable"
+# The event was inserted and the state machine declined to apply it -- almost
+# always the ordering guard refusing an event older than the one already
+# applied. Inserting is not healing, and counting it as such is how a report
+# comes to claim work it did not do.
+REFUSED = "refused"
 
 REPLAY_EVENT_TYPE = {
 	"Succeeded": "payment_intent.succeeded",
@@ -213,7 +218,17 @@ def _act(run_name, found, heal):
 				healed += 1
 				continue
 
-			if outcome == DUPLICATE:
+			if outcome == REFUSED:
+				# The event was recorded but the state machine declined it. Say
+				# which event won, because "reconciliation disagrees with the
+				# gateway and refuses to fix it" is only actionable if the
+				# reader can see what it deferred to.
+				row["detail"] += (
+					f" Replay {event_name} was recorded and the state machine declined to "
+					f"apply it -- an event already applied is newer, or the payment is in a "
+					f"terminal state. The drift is real and needs a person."
+				)
+			elif outcome == DUPLICATE:
 				# The deterministic id already existed, so an earlier run replayed
 				# this and the drift is *still* visible -- the replay did not
 				# resolve it. That is a person's problem, not a second replay.
@@ -236,7 +251,7 @@ def _act(run_name, found, heal):
 def _replay(intent):
 	"""Build the synthetic event and push it through the state machine.
 
-	Returns (payment_event_name, REPLAYED | DUPLICATE | NOT_APPLICABLE).
+	Returns (payment_event_name, REPLAYED | REFUSED | DUPLICATE | NOT_APPLICABLE).
 
 	The insert is wrapped in a **savepoint**, not guarded by a prior existence
 	check. Insert-and-catch is what makes the collision authoritative: two runs
@@ -290,7 +305,16 @@ def _replay(intent):
 
 	from gymstack.payments.processor import process_event
 
-	process_event(event.name)
+	# The outcome matters. process_event returns "Processed" only when the
+	# event actually changed state; it returns "Ignored" when the ordering
+	# guard, the terminal-state rule or the same-second rank refused it. A
+	# refusal is the state machine working correctly -- but the payment is
+	# still drifted, and reporting it as healed would hide exactly the fault
+	# this job exists to surface.
+	outcome = process_event(event.name)
+
+	if outcome != "Processed":
+		return event.name, REFUSED
 
 	return event.name, REPLAYED
 

@@ -15,6 +15,19 @@ right and we did not hear it", so both replay through the payment state
 machine. The third it refuses to touch, on purpose: a disagreement about how
 much money moved is not something a nightly job should resolve by guessing.
 
+THE ONE TIMING CONSTRAINT
+-------------------------
+A seeded refund only heals if its `created` is **newer than the event already
+applied** to that payment. The ordering guard in `payments/processor.py` refuses
+anything older, which is correct behaviour and not a bug -- but it means a
+ledger seeded three hours ago cannot heal a payment whose `succeeded` event
+arrived two minutes ago.
+
+The intent also has to clear the 15-minute grace, so there is no timestamp that
+satisfies both when the local payments are brand new. Drive the webhooks, let
+them age past the grace, then seed. This script says so rather than producing a
+demo that silently reports a refusal where the walkthrough promises a heal.
+
 Run it from the bench's sites directory, not the bench root: frappe.init
 resolves the site path relative to the working directory.
 
@@ -28,7 +41,7 @@ import json
 import os
 
 import frappe
-from frappe.utils import add_to_date, now_datetime
+from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 
 SITE = "gym.localhost"
 FIXTURE = "scripts/fixtures/gateway_ledger.json"
@@ -76,11 +89,45 @@ def build_ledger():
 	"""Mirror the site's payments, then bend three of them."""
 	created = add_to_date(now_datetime(), hours=-HOURS_AGO)
 
+	# Only payments the run will actually look at. Mirroring one that is older
+	# than the window puts it on the gateway side and not on ours, which the
+	# matcher can only read as "missing locally" -- so a bench left overnight
+	# would wake up to a fixture that manufactures a critical finding per
+	# historical payment, and heals each one. The window is read from Settings
+	# rather than restated, so the two halves cannot drift apart.
+	lookback = cint(frappe.db.get_single_value("GymStack Settings", "reconcile_lookback_hours")) or 25
+
 	payments = frappe.get_all(
 		"Gym Payment",
+		filters={"creation": (">=", add_to_date(now_datetime(), hours=-lookback))},
 		fields=["name", "gateway_object_id", "status", "amount", "currency", "sales_invoice"],
 		order_by="creation asc",
 	)
+
+	if not payments:
+		print(
+			f"No Gym Payment rows created in the last {lookback}h -- the run window would be\n"
+			f"empty on our side. Drive some payments first:\n"
+			f"    python scripts/simulate_stripe_webhook.py --scenario valid --invoice <SI>\n"
+		)
+
+	# A replay is refused if it is older than the event already applied, so a
+	# ledger stamped HOURS_AGO cannot heal a payment settled more recently
+	# than that. Say so here rather than let the walkthrough promise a heal
+	# the ordering guard will correctly decline.
+	too_fresh = [
+		p.gateway_object_id
+		for p in payments
+		if (last := frappe.db.get_value("Gym Payment", p.name, "last_event_timestamp"))
+		and get_datetime(last) > created
+	]
+	if too_fresh:
+		print(
+			f"WARNING: {len(too_fresh)} payment(s) carry an applied event newer than the\n"
+			f"         ledger timestamp ({HOURS_AGO}h ago), so a replay for them will be\n"
+			f"         refused as out-of-order -- correctly. Wait until they are older\n"
+			f"         than {HOURS_AGO}h, or lower HOURS_AGO below the grace period.\n"
+		)
 
 	data = []
 	notes = []
