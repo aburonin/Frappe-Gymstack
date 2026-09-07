@@ -127,6 +127,18 @@ applied after a newer one runs the state backwards. `Refunded` is terminal and
 statuses are rank-ordered, because Stripe timestamps are second-resolution and a
 refund and a late success can share a second.
 
+**The ordering guard trusts the event, not the column.** `last_event_timestamp`
+is a denormalised copy of the `gateway_timestamp` of the event named by
+`last_event_id`, and two rows on the demo bench were found holding their own
+`creation` instead -- five hours early, which silently widened the window in
+which a stale event would apply over a newer one. `_applied_at()` therefore
+reads the named event and treats the column as a cache, repairing it and logging
+when they disagree. A `validate` hook would not have helped: the bad write left
+no Version row and never bumped `modified`, so it never went through `save()`.
+Tests in `TestOrderingGuardAuthority` must transition through **Succeeded**, not
+Refunded -- Refunded is terminal, so rule 3 refuses on its own and a test built
+on it passes whether or not rule 2 works.
+
 **Convert incoming timestamps.** Stripe sends unix UTC; Frappe stores naive local
 datetimes. Use `convert_utc_to_system_timezone` on the way in.
 

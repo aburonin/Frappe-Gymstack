@@ -166,7 +166,7 @@ English on purpose.
 
 **Show:** the README, scrolled to the architecture diagram.
 
-> "It's about sixty tests, all scoped by module — the whole-app runner can't
+> "It's seventy-five tests, all scoped by module — the whole-app runner can't
 > start, because ERPNext's Payment Gateway Account links into an app that isn't
 > installed, and that's worth knowing rather than working around.
 >

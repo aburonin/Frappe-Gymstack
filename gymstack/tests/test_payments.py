@@ -184,3 +184,85 @@ class TestOrderingStateMachine(FrappeTestCase):
 		event = make_event("payment_intent.succeeded", obj, now_datetime())
 		process_event(event.name)
 		self.assertEqual(process_event(event.name), "Processed")
+
+
+class TestOrderingGuardAuthority(FrappeTestCase):
+	"""`last_event_timestamp` is a denormalised copy, so it can drift.
+
+	Two rows on the demo bench were found holding their own `creation` -- five
+	hours older than the event named beside them -- which silently widened the
+	window in which a stale event would be applied over a newer one. The stored
+	copy is therefore no longer the authority; the event named by
+	`last_event_id` is. These tests fail if that is reverted.
+
+	Every case here transitions through **Succeeded**, never Refunded. Refunded
+	is terminal, so rule 3 refuses a stale event on its own and a test built on
+	it passes whether or not rule 2 works -- which is exactly how the first
+	draft of these tests came out green against the bug they were written for.
+	"""
+
+	def test_transition_leaves_the_copy_matching_its_event(self):
+		obj = f"pi_{frappe.generate_hash(length=12)}"
+		event = make_event("payment_intent.succeeded", obj, now_datetime())
+		process_event(event.name)
+
+		payment = frappe.get_doc("Gym Payment", obj)
+		self.assertEqual(payment.last_event_id, event.event_id)
+		self.assertEqual(
+			payment.last_event_timestamp,
+			frappe.db.get_value(
+				"Payment Event", {"event_id": payment.last_event_id}, "gateway_timestamp"
+			),
+		)
+
+	def _drifted(self, obj, at):
+		"""Apply a non-terminal event, then age the copy five hours."""
+		applied = make_event("payment_intent.succeeded", obj, at)
+		process_event(applied.name)
+		frappe.db.set_value(
+			"Gym Payment", obj, "last_event_timestamp",
+			add_to_date(at, hours=-5), update_modified=False,
+		)
+		return applied
+
+	def test_a_drifted_copy_does_not_weaken_the_guard(self):
+		"""The exact bug. Reverting the fix turns this Ignored into Processed."""
+		obj = f"pi_{frappe.generate_hash(length=12)}"
+		at = now_datetime()
+		self._drifted(obj, at)
+
+		# Older than the event actually applied, newer than the drifted copy.
+		stale = make_event("payment_intent.payment_failed", obj, add_to_date(at, hours=-2))
+
+		self.assertEqual(process_event(stale.name), "Ignored")
+		self.assertEqual(frappe.db.get_value("Gym Payment", obj, "status"), "Succeeded")
+
+	def test_a_drifted_copy_is_repaired_even_when_nothing_applies(self):
+		"""Repair happens in the guard, not in the transition."""
+		obj = f"pi_{frappe.generate_hash(length=12)}"
+		at = now_datetime()
+		applied = self._drifted(obj, at)
+
+		stale = make_event("payment_intent.payment_failed", obj, add_to_date(at, hours=-2))
+		self.assertEqual(process_event(stale.name), "Ignored")
+
+		self.assertEqual(
+			frappe.db.get_value("Gym Payment", obj, "last_event_timestamp"),
+			frappe.db.get_value(
+				"Payment Event", {"event_id": applied.event_id}, "gateway_timestamp"
+			),
+		)
+
+	def test_a_missing_event_row_falls_back_to_the_copy(self):
+		"""A purged event must not turn the guard into "accept anything"."""
+		obj = f"pi_{frappe.generate_hash(length=12)}"
+		at = now_datetime()
+
+		applied = make_event("payment_intent.succeeded", obj, at)
+		process_event(applied.name)
+		frappe.db.set_value(
+			"Gym Payment", obj, "last_event_id", "evt_purged", update_modified=False
+		)
+
+		stale = make_event("payment_intent.payment_failed", obj, add_to_date(at, hours=-1))
+		self.assertEqual(process_event(stale.name), "Ignored")

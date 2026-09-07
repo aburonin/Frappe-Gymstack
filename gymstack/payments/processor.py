@@ -108,7 +108,7 @@ def _apply(event):
 	event.db_set("gym_payment", payment.name, update_modified=False)
 
 	incoming_at = get_datetime(event.gateway_timestamp)
-	applied_at = get_datetime(payment.last_event_timestamp) if payment.last_event_timestamp else None
+	applied_at = _applied_at(payment)
 
 	# Rule 2 -- strictly older events never apply.
 	if applied_at and incoming_at < applied_at:
@@ -130,6 +130,56 @@ def _apply(event):
 	_transition(payment, event, target_status)
 
 	return "Processed", f"Status set to {target_status}"
+
+
+def _applied_at(payment):
+	"""The gateway time of the event this payment last applied.
+
+	`last_event_timestamp` is a denormalised copy of the `gateway_timestamp` of
+	the event named by `last_event_id`, and the whole ordering guard rests on
+	it. A denormalised copy can drift, and on this bench two rows were found
+	holding their own `creation` instead -- five hours earlier than the event
+	beside them -- which silently widened the window in which a stale
+	`succeeded` would have been accepted over a terminal `refunded`. That is
+	the exact failure rule 2 exists to prevent, so the guard no longer trusts
+	the copy: the event named by `last_event_id` is the authority, and the
+	column is repaired in passing when the two disagree.
+
+	The lookup is one indexed read per delivery, against a unique column.
+	"""
+	stored = get_datetime(payment.last_event_timestamp) if payment.last_event_timestamp else None
+
+	if not payment.last_event_id:
+		return stored
+
+	authoritative = frappe.db.get_value(
+		"Payment Event", {"event_id": payment.last_event_id}, "gateway_timestamp"
+	)
+	if not authoritative:
+		# The event row is gone (hand-deleted demo data, a purge). The copy is
+		# all that is left, and a guard reading nothing would accept anything.
+		return stored
+
+	authoritative = get_datetime(authoritative)
+	if stored != authoritative:
+		frappe.db.set_value(
+			"Gym Payment",
+			payment.name,
+			"last_event_timestamp",
+			authoritative,
+			update_modified=False,
+		)
+		payment.last_event_timestamp = authoritative
+		frappe.log_error(
+			title="GymStack: repaired drifted last_event_timestamp",
+			message=(
+				f"{payment.name} held {stored} but {payment.last_event_id} is dated "
+				f"{authoritative}. Repaired. If this recurs, something writes the "
+				f"column outside payments/processor.py:_transition."
+			),
+		)
+
+	return authoritative
 
 
 def _transition(payment, event, target_status):
