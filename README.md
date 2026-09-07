@@ -168,9 +168,13 @@ load, not stored numbers.
 
 ```bash
 cd $PATH_TO_YOUR_BENCH
-bench get-app https://github.com/usamam46-git/gymstack --branch develop
+bench get-app https://github.com/usamam46-git/Frappe-Gymstack --branch develop
 bench --site <your-site> install-app gymstack
 ```
+
+The repository is `Frappe-Gymstack`; the app is `gymstack`. `bench get-app`
+reads `name` from `pyproject.toml` and renames the clone, so it lands as
+`apps/gymstack` and that is the name `install-app` expects.
 
 Set `developer_mode` **before** creating any DocType if you intend to change the
 schema — without it, DocTypes are written to MariaDB only and never reach disk.

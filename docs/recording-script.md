@@ -12,7 +12,7 @@ never section 4.
 ## Before you start
 
 - [ ] `docker compose … up -d` and `bench start` running; site answers on
-      `localhost:8081`
+      `gym.localhost:8080`
 - [ ] Signed in as **Administrator** in one window, **Dana Whitfield**
       (`dana.whitfield@example.com`) in a second, separate profile or incognito
 - [ ] Payments settled **more than three hours ago**, then
