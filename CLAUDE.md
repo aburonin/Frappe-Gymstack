@@ -59,7 +59,7 @@ Nothing is wrong with this app. Run modules individually:
     bench --site gym.localhost run-tests --module gymstack.gymstack.doctype.gym_membership.test_gym_membership
     bench --site gym.localhost run-tests --module gymstack.gymstack.doctype.attendance_log.test_attendance_log
 
-74 tests total. `allow_tests` must be set first:
+75 tests total. `allow_tests` must be set first:
 
     bench --site gym.localhost set-config allow_tests true
 
@@ -209,6 +209,48 @@ precisely because the pass is idempotent.
 **Frappe has no `enqueue_in`.** Backoff is a `next_attempt_at` column swept by
 the `*/5 * * * *` cron entry. Hourly is far too coarse for a 30-second first
 retry, and the sweep also catches orphans whose worker died.
+
+**Inserting an event is not applying one.** `process_event` returns `Ignored`
+whenever the ordering guard, the terminal-state rule or the same-second rank
+refuses -- all correct behaviour. The reconciliation runner originally discarded
+that return value and counted every successful insert as a heal, so a run could
+report `healed` for a payment that was still drifted. A report that overstates
+what it fixed is the one failure this phase cannot afford; `_replay` now returns
+`REFUSED` and says which event won. The existing stale-replay test asserted the
+*state* was protected and passed throughout -- it never looked at what was
+reported, which is how this survived 34 tests.
+
+**Bump `modified` in a fixture JSON or `bench migrate` silently skips it.**
+Workspaces, dashboard charts and other module fixtures are imported by comparing
+the file's `modified` timestamp against the row already in the database. Edit the
+JSON without touching that field and migrate reports success, changes nothing,
+and warns about nothing. Seen in both directions on this bench -- a newer DB row
+also stops an older file from ever landing. To re-import one file by hand:
+
+    from frappe.modules.import_file import import_file_by_path
+    import_file_by_path("<abs path to the fixture>.json", force=True)
+
+**A workspace's `links` defines a card; `content` decides it is drawn.** The
+Reconciliation card break and its link were added to `links` without a matching
+`card` block in `content`, so `Payment Reconciliation Run` was reachable only by
+typing its name. The mirror image is just as silent: a `content` block naming a
+shortcut with no row in the `shortcuts` child table renders nothing at all.
+Neither reports an error anywhere.
+
+**`frappe.delete_doc` on a standard record deletes its source file.** With
+`developer_mode` on, deleting the Workspace row removed
+`gymstack/gymstack/workspace/gymstack/gymstack.json` from disk. Recoverable from
+git, but never reach for delete-and-re-migrate as a way to force a fixture
+resync -- bump `modified` instead.
+
+**The demo seeder is bound to the run window, and so is the replay.** Two
+constraints that both look like bugs in the engine when they are not:
+`seed_reconciliation_demo.py` must only mirror payments inside the lookback
+window, or a payment older than it appears at the gateway and not locally and is
+correctly read as `Missing Locally`. And a seeded refund only heals if it is
+newer than the event already applied -- it must also clear the 15-minute grace,
+so there is no valid stamp when the local payments are brand new. Settle the
+payments, let them age past `HOURS_AGO`, then seed.
 
 ## Known issues
 
