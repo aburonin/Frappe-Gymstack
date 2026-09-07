@@ -153,9 +153,17 @@ def _from_fixture(path, window_start, window_end):
 	full_path = _resolve(path)
 
 	if not os.path.exists(full_path):
+		# Named next steps, because this is the first thing a fresh clone hits:
+		# the fixture is gitignored (it mirrors whatever payments the local site
+		# happens to hold), so anyone running the job before reading the README
+		# lands here, and an error that only says what is wrong wastes the trip.
 		raise GatewayError(
 			f"No Stripe secret key is configured and the fixture {full_path} does not exist. "
-			"Reconciliation has nothing to compare against; refusing to report a clean run."
+			"Reconciliation has nothing to compare against; refusing to report a clean run. "
+			"Either set GymStack Settings > Stripe Secret Key to a sk_test_ key, or generate "
+			"a stand-in ledger:\n"
+			"    cd sites && ../env/bin/python ../apps/gymstack/scripts/"
+			"seed_reconciliation_demo.py"
 		)
 
 	try:
