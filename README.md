@@ -16,6 +16,30 @@ of 2027. Match the market, not the changelog.
 
 ---
 
+## The walkthrough
+
+**▶ [Four minutes on GymStack](https://youtu.be/4wEGhxdoJBE)** — 3:43, screen
+recording with voice-over.
+
+| | |
+|---|---|
+| **0:00** | What this is, and why v15 rather than v16 |
+| **0:34** | The portal — the two hooks it takes to stop it leaking, and the same member refused at the desk |
+| **1:30** | The webhook — raw-body HMAC, idempotency as a unique constraint, and one event refused for arriving late |
+| **2:14** | Reconciliation — three findings, two healed, one refused on purpose |
+| **3:22** | Tests, and where the reasoning is written down |
+
+It narrates decisions rather than the UI, so those chapters map onto the
+arguments in this README rather than onto screens. The webhook chapter stops on a
+single **Ignored** event and reads its two timestamps aloud — a `succeeded`
+stamped 14:01:06 that arrived after a `refunded` from 14:03:06, and the payment
+stayed Refunded. The ordering guard is invisible in a list view, and a real
+number is worth more than a claim.
+
+**There are no captions on it.** The narration is close to verbatim from
+**[docs/recording-script.md](docs/recording-script.md)**, which stands in as the
+transcript until they can be added.
+
 ## What it does
 
 | | |
