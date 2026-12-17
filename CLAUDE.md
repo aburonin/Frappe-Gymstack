@@ -153,6 +153,13 @@ attendance is an open door. `stripe_webhook` sets `allow_guest=True` because
 Stripe cannot hold a Frappe API key; there the *signature* is the authentication.
 Be able to state why these differ.
 
+**A scan is scoped to a device, a user and a company.** `record_scan` refuses
+unless the Attendance Device exists, is active, has `user` equal to the caller
+and a `company` equal to the member's. Onboarding therefore needs
+`Attendance Device.user`, `Attendance Device.company` and `Gym Member.company`
+all set; `simulate_scans.py` requires `--device` for that reason. The device
+role has no DocType permissions, so `record_scan` is its only way in.
+
 **`enqueue` carries the request session into the worker.** With `allow_guest`
 that means the worker runs as Guest and ERPNext's create-permission checks fail.
 `process_event` elevates to Administrator explicitly — safe, because it only ever
