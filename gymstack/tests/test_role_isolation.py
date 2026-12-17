@@ -135,7 +135,7 @@ class TestRoleIsolation(FrappeTestCase):
 
 	def test_device_user_cannot_list_members_invoices_or_payments(self):
 		frappe.set_user(self.device_user)
-		for doctype in ("Gym Member", "Gym Membership", "Gym Payment", "Sales Invoice"):
+		for doctype in ("Gym Member", "Gym Membership", "Gym Payment", "Sales Invoice", "Attendance Log"):
 			with self.subTest(doctype=doctype), self.assertRaises(frappe.PermissionError):
 				frappe.get_list(doctype)
 

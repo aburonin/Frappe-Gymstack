@@ -111,7 +111,8 @@ Raw `frappe.db.set_value` writes (not permission-checked by nature): 5, listed l
 | 16-18 | install.py:48, 70, 79 | create/fix Attendance Device and Gym Member roles | `after_install` / `after_migrate` | Role |
 | 19-20 | reconciliation/runner.py:177, 183 `frappe.flags.in_test` | skip commit/discard under tests | test runs only | transaction boundary |
 Raw db writes: api/attendance.py:57 (device heartbeat, now after the scope check), payments/processor.py:258 (repair
-`last_event_timestamp`), reconciliation/runner.py:113, 147 (run source/outcome fields), plus `db_set` in processor/tasks.
+`last_event_timestamp`), reconciliation/runner.py:113, 147 (run source/outcome fields), plus `db_set` in processor/tasks and gym_membership.py:139 (`self.db_set("sales_invoice", ...)` inside `on_submit`,
+records the invoice it just created on the membership itself; no permission surface).
 No `allow_guest` and no whitelisted method anywhere else; `www/portal/membership.py` uses `get_list`, no skip.
 
 ## Deviations / notes

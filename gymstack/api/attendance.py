@@ -67,6 +67,9 @@ def record_scan(member, timestamp=None, device=None, confidence=None, direction=
 	granted, reason = _evaluate(member, scanned_at, confidence, settings)
 	membership = _active_membership(member, scanned_at)
 
+	# ignore_permissions: the device role holds no DocType rights by design, so
+	# this is the only way a scanner writes an Attendance Log. Safe because the
+	# device, its owner and the member's company were all checked above.
 	log = frappe.get_doc(
 		{
 			"doctype": "Attendance Log",
