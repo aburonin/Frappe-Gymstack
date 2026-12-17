@@ -98,7 +98,9 @@ store, so later reads compare against nothing. This bit the attendance API's
 belonging to a user holding a narrow `Attendance Device` role — write Attendance
 Logs, read members, nothing else. An unauthenticated endpoint that writes
 attendance is an open door, and giving the scanner `System Manager` would mean a
-leaked secret could rewrite invoices.
+leaked secret could rewrite invoices. The endpoint also scopes each scan: the
+caller must own an active Attendance Device (`user`) whose `company` matches the
+member's `company`.
 
 The contrast is the point: **the right authentication depends on who can hold a
 credential.** Stripe cannot, so it signs. The scanner can, so it authenticates.

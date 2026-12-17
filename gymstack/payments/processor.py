@@ -32,7 +32,7 @@ import json
 import random
 
 import frappe
-from frappe.utils import add_to_date, cint, get_datetime, now_datetime
+from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime
 
 # What each event type means for our state. Anything absent is acknowledged
 # and ignored -- Stripe sends dozens of types we have no opinion about, and
@@ -104,6 +104,16 @@ def _apply(event):
 	if not event.object_id:
 		return "Ignored", "Event carries no object id, nothing to key state on"
 
+	refusal = _binding_refusal(event)
+	if refusal:
+		# Refused, not retried: replaying an event that disagrees with our records
+		# cannot make it agree. Logged so a person can see what was turned away.
+		frappe.log_error(
+			title=f"GymStack: payment event {event.event_id} refused",
+			message=f"{refusal}\nObject: {event.object_id}",
+		)
+		return "Ignored", f"Refused: {refusal}"
+
 	payment = _get_or_create_payment(event)
 	event.db_set("gym_payment", payment.name, update_modified=False)
 
@@ -130,6 +140,93 @@ def _apply(event):
 	_transition(payment, event, target_status)
 
 	return "Processed", f"Status set to {target_status}"
+
+
+def _binding_refusal(event):
+	"""Why this event does not belong to what we expect to be paid, or None.
+
+	The signature proves Stripe sent the event, not that it describes *our*
+	invoice: metadata is set by whoever created the PaymentIntent, and an amount
+	or currency can differ from what we billed. process_event then runs as
+	Administrator and settles an invoice, so anything that cannot be tied back
+	to local records is refused here instead of being applied on trust.
+
+	Events that carry no gymstack_* metadata are not ours to bind (see
+	_get_or_create_payment); they create a payment with no invoice and settle
+	nothing.
+	"""
+	obj = (json.loads(event.payload or "{}").get("data") or {}).get("object") or {}
+	metadata = obj.get("metadata") or {}
+	invoice = metadata.get("gymstack_invoice")
+	membership = metadata.get("gymstack_membership")
+	member = metadata.get("gymstack_member")
+
+	amount = flt(obj.get("amount_received") or obj.get("amount") or 0) / 100
+	currency = (obj.get("currency") or "").upper()
+
+	existing = frappe.db.get_value(
+		"Gym Payment",
+		event.object_id,
+		["amount", "currency", "sales_invoice", "member", "membership"],
+		as_dict=True,
+	)
+	if existing:
+		if flt(existing.amount) != amount or (existing.currency or "") != currency:
+			return (
+				f"amount/currency {amount} {currency} differs from the payment's "
+				f"{flt(existing.amount)} {existing.currency}"
+			)
+		for field, claimed in (
+			("sales_invoice", invoice),
+			("member", member),
+			("membership", membership),
+		):
+			if claimed and existing[field] and existing[field] != claimed:
+				return f"{field} {claimed} differs from the payment's {existing[field]}"
+		return None
+
+	if not (invoice or membership or member):
+		return None
+
+	inv = (
+		frappe.db.get_value(
+			"Sales Invoice",
+			invoice,
+			["docstatus", "customer", "company", "currency", "grand_total", "rounded_total"],
+			as_dict=True,
+		)
+		if invoice
+		else None
+	)
+	if not inv or inv.docstatus != 1:
+		return f"invoice {invoice} is not a submitted Sales Invoice"
+
+	# What the customer is charged is rounded_total when the invoice rounds, else
+	# grand_total. Not outstanding_amount: that falls as soon as the invoice is
+	# settled, so a replay or a second event would be refused for the wrong reason.
+	owed = flt(inv.rounded_total) or flt(inv.grand_total)
+	if flt(owed) != amount or (inv.currency or "").upper() != currency:
+		return (
+			f"amount/currency {amount} {currency} does not match invoice {invoice} "
+			f"({owed} {inv.currency})"
+		)
+
+	if membership:
+		linked = frappe.db.get_value(
+			"Gym Membership", membership, ["member", "sales_invoice"], as_dict=True
+		)
+		if not linked or linked.sales_invoice != invoice or (member and linked.member != member):
+			return f"membership {membership} does not own invoice {invoice} for member {member}"
+		member = member or linked.member
+
+	if member:
+		row = frappe.db.get_value("Gym Member", member, ["customer", "company"], as_dict=True)
+		if not row or row.customer != inv.customer:
+			return f"member {member} is not the customer on invoice {invoice}"
+		if row.company and row.company != inv.company:
+			return f"member {member} belongs to {row.company}, invoice {invoice} to {inv.company}"
+
+	return None
 
 
 def _applied_at(payment):

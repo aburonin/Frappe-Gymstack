@@ -9,6 +9,8 @@
  "field_order": [
   "device_name",
   "location",
+  "user",
+  "company",
   "rtsp_url",
   "is_active",
   "last_heartbeat"
@@ -44,12 +46,27 @@
    "fieldtype": "Datetime",
    "label": "Last Heartbeat",
    "read_only": 1
+  },
+  {
+   "description": "The API user the recognition service signs in as. record_scan accepts a device-role caller only for the device linked to its own user.",
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "Device User",
+   "options": "User",
+   "unique": 1
+  },
+  {
+   "description": "Scans are accepted only for members of this company.",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-09-02 23:08:26.664798",
+ "modified": "2026-12-17 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "GymStack",
  "name": "Attendance Device",

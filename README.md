@@ -213,7 +213,7 @@ stay visible; a library on both ends of a signature proves nothing.
 cd sites && ../env/bin/python ../apps/gymstack/scripts/seed_portal_demo.py
 
 # attendance scans against record_scan          GYMSTACK_URL / _KEY / _SECRET
-python scripts/simulate_scans.py
+python scripts/simulate_scans.py --member GM-2026-00001 --device "Front Turnstile"
 
 # signed Stripe webhooks                        GYMSTACK_URL / _WEBHOOK_SECRET
 python scripts/simulate_stripe_webhook.py --scenario all
@@ -221,6 +221,13 @@ python scripts/simulate_stripe_webhook.py --scenario all
 # a gateway ledger that disagrees with us
 cd sites && ../env/bin/python ../apps/gymstack/scripts/seed_reconciliation_demo.py
 ```
+
+`record_scan` only accepts a scan from a registered device. Onboarding: create a
+user with the `Attendance Device` role and an API key, create an **Attendance
+Device** whose `user` is that user and whose `company` is set, and make sure the
+**Gym Member** has the same `company`. Anything else is refused: no device,
+unknown or inactive device, another user's device, or a company mismatch.
+`System Manager` is exempt from the scope check.
 
 A signed webhook cannot be triggered from the desk UI — the signature *is* the
 authentication, so the simulator is the only way to exercise that path.

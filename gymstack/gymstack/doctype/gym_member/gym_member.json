@@ -10,6 +10,7 @@
   "naming_series",
   "member_name",
   "customer",
+  "company",
   "phone",
   "email",
   "user",
@@ -83,12 +84,19 @@
    "fieldtype": "Check",
    "label": "Face Enrolled",
    "read_only": 1
+  },
+  {
+   "description": "The gym this member belongs to. A device of another company cannot record scans for them.",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-09-02 23:08:26.512665",
+ "modified": "2026-12-17 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "GymStack",
  "name": "Gym Member",

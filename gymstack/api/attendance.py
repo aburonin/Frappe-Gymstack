@@ -37,6 +37,7 @@ def record_scan(member, timestamp=None, device=None, confidence=None, direction=
 	throw, because the caller has sent something wrong.
 	"""
 	_check_permission()
+	_authorize_scope(member, device)
 
 	settings = frappe.get_cached_doc("GymStack Settings")
 	scanned_at = get_datetime(timestamp) if timestamp else now_datetime()
@@ -66,6 +67,9 @@ def record_scan(member, timestamp=None, device=None, confidence=None, direction=
 	granted, reason = _evaluate(member, scanned_at, confidence, settings)
 	membership = _active_membership(member, scanned_at)
 
+	# ignore_permissions: the device role holds no DocType rights by design, so
+	# this is the only way a scanner writes an Attendance Log. Safe because the
+	# device, its owner and the member's company were all checked above.
 	log = frappe.get_doc(
 		{
 			"doctype": "Attendance Log",
@@ -96,6 +100,39 @@ def _check_permission():
 	if DEVICE_ROLE not in roles and "System Manager" not in roles:
 		frappe.throw(
 			_("User {0} is not permitted to record attendance scans.").format(frappe.session.user),
+			frappe.PermissionError,
+		)
+
+
+def _authorize_scope(member, device):
+	"""A device user may record scans only for its own device and its own company.
+
+	The role check above says *what kind* of caller this is; it cannot say
+	*which* device. Without this, one leaked key for a turnstile in gym A could
+	forge check-ins at gym B by naming B's device or B's member. Everything here
+	refuses -- unknown, disabled, unowned and company-less all look the same to
+	the caller -- because "could not prove it is in scope" must never mean
+	"allow". System Manager is staff and is not scoped.
+	"""
+	if "System Manager" in frappe.get_roles():
+		return
+
+	row = (
+		frappe.db.get_value("Attendance Device", device, ["user", "company", "is_active"], as_dict=True)
+		if device
+		else None
+	)
+	member_company = frappe.db.get_value("Gym Member", member, "company")
+
+	if (
+		not row
+		or not row.is_active
+		or row.user != frappe.session.user
+		or not row.company
+		or row.company != member_company
+	):
+		frappe.throw(
+			_("User {0} is not permitted to record this scan.").format(frappe.session.user),
 			frappe.PermissionError,
 		)
 

@@ -9,8 +9,11 @@ integration can be demonstrated without a camera present.
     export GYMSTACK_SECRET=<api_secret>
 
     python scripts/simulate_scans.py --member GM-2026-00001 --device "Front Turnstile"
-    python scripts/simulate_scans.py --member GM-2026-00001 --scenario duplicate
-    python scripts/simulate_scans.py --member GM-2026-00001 --scenario low-confidence
+    python scripts/simulate_scans.py --member GM-2026-00001 --device "Front Turnstile" --scenario duplicate
+    python scripts/simulate_scans.py --member GM-2026-00001 --device "Front Turnstile" --scenario low-confidence
+
+--device is required. The Attendance Device must be active, its `user` must be
+the API user the key belongs to, and its `company` must equal the member's.
 
 Only the standard library is used -- the point is to show the wire format,
 not to hide it behind a client library.
@@ -73,7 +76,12 @@ def show(label, status, body):
 def main():
 	parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 	parser.add_argument("--member", required=True, help="Gym Member id, e.g. GM-2026-00001")
-	parser.add_argument("--device", default=None, help="Attendance Device name")
+	parser.add_argument(
+		"--device",
+		required=True,
+		help="Attendance Device name. Must be active, owned by the API user whose key you export, "
+		"and in the same company as the member -- record_scan refuses anything else",
+	)
 	parser.add_argument("--direction", default="Check In", choices=["Check In", "Check Out"])
 	parser.add_argument("--confidence", type=float, default=0.94)
 	parser.add_argument(
