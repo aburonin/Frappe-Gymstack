@@ -137,3 +137,13 @@ No `allow_guest` and no whitelisted method anywhere else; `www/portal/membership
 ## Not verified
 Real HTTP through `record_scan` with an API key/secret and through the signed webhook endpoint (tests call the Python
 functions as the session user and `process_event`); the unmodified-suite demo seeds; Stripe live account.
+
+## Fix run (audit 1.2 F3, F4, F5)
+Suite: **108 -> 109 ran, 109 passed, 0 failed** (perms-fix-full.log). F1 and F2 deliberately untouched (owner decision).
+- F3: webhook amount is compared with `rounded_total` when set, else `grand_total` (not `outstanding_amount`: it drops
+  to 0 once settled, so a replay would be refused). New `test_rounded_invoice_is_charged_and_applied_at_rounded_total`:
+  red before (failures=1, perms-fix-f3-red.log), green after. Mutations: back to grand_total only -> failures=1;
+  comparison removed -> failures=2 (mismatch tests red).
+- F4: `simulate_scans.py --device` required; onboarding in README, CLAUDE.md, docs/integration-design.md.
+- F5: install.py docstring, why-comment at attendance.py insert, Attendance Log added to the device list test,
+  gym_membership.py:139 `db_set` in the inventory.
