@@ -114,9 +114,11 @@ def _authorize_scope(member, device):
 	if "System Manager" in frappe.get_roles():
 		return
 
-	row = frappe.db.get_value(
-		"Attendance Device", device, ["user", "company", "is_active"], as_dict=True
-	) if device else None
+	row = (
+		frappe.db.get_value("Attendance Device", device, ["user", "company", "is_active"], as_dict=True)
+		if device
+		else None
+	)
 	member_company = frappe.db.get_value("Gym Member", member, "company")
 
 	if (

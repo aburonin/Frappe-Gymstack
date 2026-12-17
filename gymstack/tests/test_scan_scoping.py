@@ -46,15 +46,19 @@ def make_company(name, abbr):
 
 
 def make_device(name, user, company, is_active=1):
-	return frappe.get_doc(
-		{
-			"doctype": "Attendance Device",
-			"device_name": name,
-			"user": user,
-			"company": company,
-			"is_active": is_active,
-		}
-	).insert(ignore_permissions=True).name
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Attendance Device",
+				"device_name": name,
+				"user": user,
+				"company": company,
+				"is_active": is_active,
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
 
 
 class TestScanScoping(FrappeTestCase):
@@ -80,9 +84,7 @@ class TestScanScoping(FrappeTestCase):
 	def setUp(self):
 		# FrappeTestCase rolls back per class, not per test, so tests that break one
 		# precondition would otherwise leave every later test refused for the wrong reason.
-		frappe.db.set_value(
-			"Attendance Device", self.device_a, {"is_active": 1, "company": self.company_a}
-		)
+		frappe.db.set_value("Attendance Device", self.device_a, {"is_active": 1, "company": self.company_a})
 		frappe.db.set_value("Gym Member", self.member_a, "company", self.company_a)
 		frappe.db.delete("Attendance Log", {"member": ("in", [self.member_a, self.member_b])})
 
@@ -112,7 +114,9 @@ class TestScanScoping(FrappeTestCase):
 		self.assertEqual(self._logs(self.member_b), 0)
 
 	def test_device_user_cannot_name_another_device_of_its_own_company(self):
-		other = make_device("Perms Turnstile A2", make_user("scan-dev-a2@example.com", DEVICE_ROLE), self.company_a)
+		other = make_device(
+			"Perms Turnstile A2", make_user("scan-dev-a2@example.com", DEVICE_ROLE), self.company_a
+		)
 		frappe.set_user(self.user_a)
 		with self.assertRaises(frappe.PermissionError):
 			record_scan(member=self.member_a, device=other, confidence=0.95)
