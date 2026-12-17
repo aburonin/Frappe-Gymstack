@@ -151,6 +151,20 @@ class TestWebhookBinding(FrappeTestCase):
 		intent = self._intent()
 		self._assert_refused(self._event(intent, amount=flt(self.amount) + 1), intent)
 
+	def test_rounded_invoice_is_charged_and_applied_at_rounded_total(self):
+		"""A correct charge for the amount owed must not be refused because of rounding."""
+		rounded = flt(self.amount) + 0.4
+		frappe.db.set_value("Sales Invoice", self.invoice, "rounded_total", rounded)
+		try:
+			intent = self._intent()
+			self.assertEqual(process_event(self._event(intent, amount=rounded).name), "Processed")
+			self.assertEqual(flt(frappe.db.get_value("Gym Payment", intent, "amount")), flt(rounded))
+			# the unrounded grand_total is no longer what is owed
+			stale = self._intent()
+			self._assert_refused(self._event(stale, amount=self.amount), stale)
+		finally:
+			frappe.db.set_value("Sales Invoice", self.invoice, "rounded_total", 0)
+
 	def test_currency_mismatch_is_refused(self):
 		intent = self._intent()
 		other = "USD" if self.currency != "USD" else "EUR"

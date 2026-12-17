@@ -192,7 +192,7 @@ def _binding_refusal(event):
 		frappe.db.get_value(
 			"Sales Invoice",
 			invoice,
-			["docstatus", "customer", "company", "currency", "grand_total"],
+			["docstatus", "customer", "company", "currency", "grand_total", "rounded_total"],
 			as_dict=True,
 		)
 		if invoice
@@ -201,10 +201,14 @@ def _binding_refusal(event):
 	if not inv or inv.docstatus != 1:
 		return f"invoice {invoice} is not a submitted Sales Invoice"
 
-	if flt(inv.grand_total) != amount or (inv.currency or "").upper() != currency:
+	# What the customer is charged is rounded_total when the invoice rounds, else
+	# grand_total. Not outstanding_amount: that falls as soon as the invoice is
+	# settled, so a replay or a second event would be refused for the wrong reason.
+	owed = flt(inv.rounded_total) or flt(inv.grand_total)
+	if flt(owed) != amount or (inv.currency or "").upper() != currency:
 		return (
 			f"amount/currency {amount} {currency} does not match invoice {invoice} "
-			f"({inv.grand_total} {inv.currency})"
+			f"({owed} {inv.currency})"
 		)
 
 	if membership:
