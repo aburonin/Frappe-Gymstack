@@ -56,7 +56,7 @@ def make_member(full_name):
 				"doctype": "Customer",
 				"customer_name": full_name,
 				"customer_group": "Individual",
-				"territory": "United States",
+				"territory": frappe.db.get_value("Territory", {"is_group": 0}, "name"),
 			}
 		).insert()
 
