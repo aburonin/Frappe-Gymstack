@@ -23,9 +23,11 @@ import frappe
 
 PORTAL_ROLE = "Gym Member"
 
-# Roles that see everything. Staff run the desk; the scanner service needs to
-# resolve any member to decide whether to open the turnstile.
-UNRESTRICTED_ROLES = {"System Manager", "Administrator", "Attendance Device"}
+# Roles that see everything. Staff run the desk. The machine role is deliberately
+# absent: the scan API resolves members with its own scoped lookups, so the
+# device user needs no read access, and a permission row added for it later
+# must not silently expose every member.
+UNRESTRICTED_ROLES = {"System Manager", "Administrator"}
 
 
 def get_member_for_user(user=None):
